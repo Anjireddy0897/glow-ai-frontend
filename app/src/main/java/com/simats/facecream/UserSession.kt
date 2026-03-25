@@ -16,6 +16,7 @@ class UserSession(context: Context) {
         private const val KEY_EMAIL = "email"
         private const val KEY_AGE = "age"
         private const val KEY_GENDER = "gender"
+        private const val KEY_PROFILE_IMAGE_URI = "profile_image_uri"
         
         private const val KEY_SKIN_TYPE = "skin_type"
         private const val KEY_SKIN_CONCERNS = "skin_concerns"
@@ -35,6 +36,14 @@ class UserSession(context: Context) {
         if (age != null && age != -1) editor.putInt(KEY_AGE, age)
         if (gender != null) editor.putString(KEY_GENDER, gender)
         editor.commit()
+    }
+
+    fun saveProfileImageUri(uriString: String?) {
+        prefs.edit().putString(KEY_PROFILE_IMAGE_URI, uriString).apply()
+    }
+
+    fun getProfileImageUri(): String? {
+        return prefs.getString(KEY_PROFILE_IMAGE_URI, null)
     }
 
     fun saveSurveyResult(

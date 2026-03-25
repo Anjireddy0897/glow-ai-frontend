@@ -1,5 +1,6 @@
 package com.simats.facecream
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -9,9 +10,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.HeadsetMic
+import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,115 +24,87 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+data class FAQItem(
+    val question: String,
+    val answer: String
+)
+
 @Composable
 fun HelpSupportScreen(onBack: () -> Unit) {
-    var searchQuery by remember { mutableStateOf("") }
+    val faqs = listOf(
+        FAQItem(
+            "How accurate is the AI skin analysis?",
+            "Our AI is trained on thousands of dermatological images. While highly accurate for identifying common skin concerns, it is meant for guidance and not as a medical diagnosis. Always consult a professional for serious conditions."
+        ),
+        FAQItem(
+            "How should I take a photo for analysis?",
+            "For best results, take the photo in natural daylight, without makeup, and ensure your face is centered within the oval guide. Avoid harsh shadows or very dark rooms."
+        ),
+        FAQItem(
+            "How is my skin health score calculated?",
+            "Your score is based on several factors detected in your scan, including hydration levels, oiliness, texture evenness, and presence of spots or acne, combined with your survey responses."
+        ),
+        FAQItem(
+            "Can I use the app if I have sensitive skin?",
+            "Yes! In fact, the app helps identify ingredients that might trigger sensitivity. Make sure to specify your sensitivity level in the initial survey."
+        ),
+        FAQItem(
+            "How often should I scan my skin?",
+            "We recommend scanning once a week to track your progress and see how your products are working for you."
+        )
+    )
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = Color.White,
         topBar = {
-            Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(Color(0xFFF5F5F5), CircleShape)
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.Black)
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text("Help & FAQ", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF2196F3))
+                    .padding(top = 32.dp, bottom = 24.dp, start = 24.dp, end = 24.dp)
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(Color.White, CircleShape)
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.Black)
                 }
-                Text(
-                    "Find answers to common questions",
-                    fontSize = 16.sp,
-                    color = Color.Gray,
-                    modifier = Modifier.padding(top = 8.dp, start = 56.dp)
-                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Text("Help & Support", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("How can we help you today?", color = Color.White.copy(alpha = 0.8f))
             }
-        }
+        },
+        containerColor = Color(0xFFF8F9FA)
     ) { innerPadding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 24.dp)
+                .padding(innerPadding),
+            contentPadding = PaddingValues(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Search Bar
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 16.dp),
-                placeholder = { Text("Search for help...") },
-                leadingIcon = { Icon(Icons.Default.Search, null, tint = Color.Gray) },
-                shape = RoundedCornerShape(16.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    focusedIndicatorColor = Color(0xFF03A9F4),
-                    unfocusedIndicatorColor = Color(0xFFEEEEEE)
+            item {
+                Text(
+                    "Frequently Asked Questions",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black,
+                    modifier = Modifier.padding(bottom = 8.dp)
                 )
-            )
-
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                items(faqItems) { faq ->
-                    FAQCard(faq)
-                }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                onClick = { /* Contact Support Logic */ },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF03A9F4))
-            ) {
-                Text("Contact Support", fontSize = 16.sp, color = Color.White)
+            items(faqs) { faq ->
+                FAQCard(faq)
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            item {
+                Spacer(modifier = Modifier.height(24.dp))
+                ContactSupportSection()
+            }
         }
     }
 }
-
-data class FAQItem(val question: String, val answer: String)
-
-val faqItems = listOf(
-    FAQItem(
-        "How does the AI skin analysis work?",
-        "Our AI uses advanced computer vision to analyze your skin's texture, pores, and tone from your photo, providing personalized results based on dermatological research."
-    ),
-    FAQItem(
-        "How often should I retake the skin analysis?",
-        "We recommend retaking the analysis every 2-4 weeks to track how your skin is responding to your current routine."
-    ),
-    FAQItem(
-        "Are the product recommendations personalized?",
-        "Yes, every recommendation is tailored specifically to your skin type, concerns, and analysis results."
-    ),
-    FAQItem(
-        "Is my face photo data secure?",
-        "Absolutely. Your privacy is our priority. Photos are encrypted and used only for analysis, never shared with third parties without your consent."
-    ),
-    FAQItem(
-        "How accurate are the recommendations?",
-        "Our AI models are trained on thousands of dermatological data points, achieving over 90% accuracy in skin type identification."
-    ),
-    FAQItem(
-        "Can I buy products directly through the app?",
-        "Yes! You can purchase recommended products directly from our trusted partners within the app."
-    )
-)
 
 @Composable
 fun FAQCard(faq: FAQItem) {
@@ -140,9 +114,9 @@ fun FAQCard(faq: FAQItem) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable { expanded = !expanded },
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEEEEEE))
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -154,24 +128,73 @@ fun FAQCard(faq: FAQItem) {
                     text = faq.question,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 16.sp,
-                    modifier = Modifier.weight(1f),
-                    color = Color.Black
+                    color = Color.Black,
+                    modifier = Modifier.weight(1f)
                 )
                 Icon(
-                    imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                     contentDescription = null,
                     tint = Color.Gray
                 )
             }
-            if (expanded) {
-                Spacer(modifier = Modifier.height(12.dp))
+            AnimatedVisibility(visible = expanded) {
                 Text(
                     text = faq.answer,
                     fontSize = 14.sp,
                     color = Color.Gray,
+                    modifier = Modifier.padding(top = 12.dp),
                     lineHeight = 20.sp
                 )
             }
         }
+    }
+}
+
+@Composable
+fun ContactSupportSection() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Still need help?", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text("Our support team is available 24/7", color = Color.Gray, fontSize = 14.sp)
+        
+        Spacer(modifier = Modifier.height(24.dp))
+        
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SupportAction(
+                icon = Icons.Default.Mail,
+                label = "Email Us",
+                modifier = Modifier.weight(1f),
+                color = Color(0xFF1976D2)
+            )
+            SupportAction(
+                icon = Icons.Default.HeadsetMic,
+                label = "Live Chat",
+                modifier = Modifier.weight(1f),
+                color = Color(0xFF4CAF50)
+            )
+        }
+    }
+}
+
+@Composable
+fun SupportAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, color: Color) {
+    OutlinedButton(
+        onClick = { /* Handle Support Action */ },
+        modifier = modifier.height(50.dp),
+        shape = RoundedCornerShape(12.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, color)
+    ) {
+        Icon(icon, null, tint = color, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, color = color, fontSize = 14.sp)
     }
 }

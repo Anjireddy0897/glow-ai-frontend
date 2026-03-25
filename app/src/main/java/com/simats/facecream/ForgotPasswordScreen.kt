@@ -21,9 +21,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,8 +40,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.simats.facecream.network.AuthResponse
 import com.simats.facecream.network.ForgotPasswordRequest
 import com.simats.facecream.network.RetrofitClient
+import com.google.gson.Gson
 import kotlinx.coroutines.launch
 
 @Composable
@@ -128,13 +130,13 @@ fun ForgotPasswordScreen(onSendLink: () -> Unit, onBack: () -> Unit) {
                         .padding(top = 8.dp),
                     placeholder = { Text("your.email@example.com") },
                     shape = RoundedCornerShape(12.dp),
-                    colors = TextFieldDefaults.colors(
+                    colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.Black,
                         unfocusedTextColor = Color.Black,
                         focusedContainerColor = Color.White,
                         unfocusedContainerColor = Color.White,
-                        focusedIndicatorColor = Color(0xFF03A9F4),
-                        unfocusedIndicatorColor = Color.LightGray,
+                        focusedBorderColor = Color(0xFF03A9F4),
+                        unfocusedBorderColor = Color.LightGray,
                         cursorColor = Color.Black
                     )
                 )
@@ -152,7 +154,15 @@ fun ForgotPasswordScreen(onSendLink: () -> Unit, onBack: () -> Unit) {
                                 if (response.isSuccessful) {
                                     onSendLink()
                                 } else {
-                                    Toast.makeText(context, response.body()?.message ?: "Error sending link", Toast.LENGTH_SHORT).show()
+                                    val errorBody = response.errorBody()?.string()
+                                    val errorMsg = if (errorBody != null) {
+                                        try {
+                                            Gson().fromJson(errorBody, AuthResponse::class.java).message ?: "Error sending link"
+                                        } catch (e: Exception) { "Error sending link" }
+                                    } else {
+                                        "Error sending link"
+                                    }
+                                    Toast.makeText(context, errorMsg, Toast.LENGTH_SHORT).show()
                                 }
                             } catch (e: Exception) {
                                 Toast.makeText(context, "Connection failed", Toast.LENGTH_SHORT).show()

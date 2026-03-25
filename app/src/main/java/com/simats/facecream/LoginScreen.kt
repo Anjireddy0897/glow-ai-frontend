@@ -2,50 +2,34 @@ package com.simats.facecream
 
 import android.util.Log
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.gson.Gson
 import com.simats.facecream.network.AuthRequest
+import com.simats.facecream.network.AuthResponse
 import com.simats.facecream.network.RetrofitClient
 import kotlinx.coroutines.launch
 
@@ -60,41 +44,79 @@ fun LoginScreen(onLogin: () -> Unit, onSignUp: () -> Unit, onForgotPassword: () 
     val scope = rememberCoroutineScope()
     val userSession = remember { UserSession(context) }
 
+    val primaryBlue = Color(0xFF1E88E5)
+    val lightBlue = Color(0xFF42A5F5)
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = Color.White,
-        topBar = {
-            Box(modifier = Modifier.padding(16.dp).padding(top = 32.dp)) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .shadow(elevation = 2.dp, shape = CircleShape)
-                        .background(Color.White, CircleShape)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = Color.Black
-                    )
-                }
-            }
-        }
+        containerColor = Color.White
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.Start
         ) {
-            Spacer(modifier = Modifier.height(24.dp))
+            // --- LOGOS SECTION ---
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp)
+            ) {
+                // Logo 1 (Top Left)
+                Image(
+                    painter = painterResource(id = R.drawable.logo1),
+                    contentDescription = "Logo 1",
+                    modifier = Modifier
+                        .size(70.dp)
+                        .align(Alignment.TopStart),
+                    contentScale = ContentScale.Fit
+                )
+
+                // Logo 2 (Top Right)
+                Column(
+                    modifier = Modifier.align(Alignment.TopEnd),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.logo2),
+                        contentDescription = "Logo 2",
+                        modifier = Modifier.size(70.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                    Text(
+                        text = "ENGINEER TO EXCEL",
+                        color = Color(0xFF1976D2),
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+
+            // Back Button
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .size(40.dp)
+                    .shadow(2.dp, CircleShape)
+                    .background(Color.White, CircleShape)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.Gray)
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
             Text(
                 text = "Welcome Back",
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = Color(0xFF0D1B2A)
             )
+            
             Text(
                 text = "Login to continue your skincare journey",
                 fontSize = 16.sp,
@@ -102,64 +124,50 @@ fun LoginScreen(onLogin: () -> Unit, onSignUp: () -> Unit, onForgotPassword: () 
                 modifier = Modifier.padding(top = 8.dp)
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(48.dp))
 
-            Text(text = "Email", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color.Black)
+            Text("Email", fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Color.Gray)
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                placeholder = { Text("your.email@example.com") },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                placeholder = { Text("your.email@example.com", color = Color.LightGray) },
                 shape = RoundedCornerShape(12.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedTextColor = Color.Black,
-                    unfocusedTextColor = Color.Black,
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    focusedIndicatorColor = Color(0xFF03A9F4),
-                    unfocusedIndicatorColor = Color.LightGray,
-                    cursorColor = Color.Black
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = primaryBlue,
+                    unfocusedBorderColor = Color(0xFFE0E0E0)
                 )
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-            Text(text = "Password", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color.Black)
+            Text("Password", fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Color.Gray)
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                placeholder = { Text("••••••••") },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                placeholder = { Text("••••••••", color = Color.LightGray) },
                 shape = RoundedCornerShape(12.dp),
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
                     val image = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        Icon(imageVector = image, contentDescription = null, tint = Color.Gray)
+                        Icon(imageVector = image, contentDescription = null, tint = Color.LightGray)
                     }
                 },
-                colors = TextFieldDefaults.colors(
-                    focusedTextColor = Color.Black,
-                    unfocusedTextColor = Color.Black,
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    focusedIndicatorColor = Color(0xFF03A9F4),
-                    unfocusedIndicatorColor = Color.LightGray,
-                    cursorColor = Color.Black
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = primaryBlue,
+                    unfocusedBorderColor = Color(0xFFE0E0E0)
                 )
             )
 
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                 TextButton(onClick = onForgotPassword) {
-                    Text(text = "Forgot Password?", color = Color(0xFF2196F3), fontSize = 14.sp)
+                    Text(text = "Forgot Password?", color = lightBlue, fontSize = 14.sp)
                 }
             }
 
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.weight(1f))
 
             Button(
                 onClick = {
@@ -170,32 +178,30 @@ fun LoginScreen(onLogin: () -> Unit, onSignUp: () -> Unit, onForgotPassword: () 
                                 val response = RetrofitClient.instance.login(AuthRequest(email, password))
                                 if (response.isSuccessful && response.body()?.status == "success") {
                                     val body = response.body()
-                                    // Robustly try to find user ID from various possible fields
-                                    val userId = body?.userId ?: body?.id ?: 
-                                               body?.user?.userId ?: body?.user?.id
-                                               
-                                    if (userId != null && userId != -1) {
+                                    val userId = body?.userId ?: body?.id ?: body?.user?.userId ?: body?.user?.id
+                                    if (userId != null) {
                                         userSession.saveUser(
-                                            userId = userId,
-                                            fullName = body?.fullName ?: body?.user?.fullName,
-                                            email = email,
-                                            age = null,
-                                            gender = null
+                                            userId, 
+                                            body?.fullName ?: body?.user?.fullName, 
+                                            email, 
+                                            body?.age, 
+                                            body?.gender
                                         )
-                                        Log.d("Login", "User ID saved successfully: $userId")
-                                        Toast.makeText(context, "Login Successful", Toast.LENGTH_SHORT).show()
                                         onLogin()
-                                    } else {
-                                        Log.e("Login", "Invalid userId received from server. Response: $body")
-                                        Toast.makeText(context, "Server error: No User ID", Toast.LENGTH_LONG).show()
                                     }
                                 } else {
-                                    val errorMsg = response.body()?.message ?: "Invalid email or password"
-                                    Toast.makeText(context, errorMsg, Toast.LENGTH_SHORT).show()
+                                    val errorBody = response.errorBody()?.string()
+                                    val errorMsg = if (errorBody != null) {
+                                        try {
+                                            Gson().fromJson(errorBody, AuthResponse::class.java).message ?: "Login Failed"
+                                        } catch (e: Exception) { "Login Failed" }
+                                    } else {
+                                        response.body()?.message ?: "Login Failed"
+                                    }
+                                    Toast.makeText(context, errorMsg, Toast.LENGTH_LONG).show()
                                 }
                             } catch (e: Exception) {
-                                Toast.makeText(context, "Connection failed: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
-                                Log.e("Login", "Error", e)
+                                Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_LONG).show()
                             } finally {
                                 isLoading = false
                             }
@@ -206,39 +212,27 @@ fun LoginScreen(onLogin: () -> Unit, onSignUp: () -> Unit, onForgotPassword: () 
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF03A9F4)
-                ),
+                    .height(56.dp)
+                    .shadow(4.dp, RoundedCornerShape(12.dp)),
+                colors = ButtonDefaults.buttonColors(containerColor = primaryBlue),
                 shape = RoundedCornerShape(12.dp),
                 enabled = !isLoading
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
                 } else {
-                    Text(text = "Login", fontSize = 16.sp, color = Color.White)
+                    Text("Login", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-            
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Don't have an account? ",
-                    fontSize = 14.sp,
-                    color = Color.Gray
-                )
-                TextButton(onClick = onSignUp, modifier = Modifier.padding(0.dp)) {
-                    Text(
-                        text = "Sign Up",
-                        color = Color(0xFF2196F3),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                Text("Don't have an account? ", color = Color.Gray, fontSize = 14.sp)
+                TextButton(onClick = onSignUp, contentPadding = PaddingValues(0.dp)) {
+                    Text("Sign Up", color = lightBlue, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
         }

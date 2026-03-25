@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -34,7 +35,8 @@ data class RecommendedProduct(
 fun ProductMatchesScreen(
     skinType: String?,
     issue: String?,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onHomeClick: () -> Unit // Added Home callback
 ) {
     val products = remember(skinType, issue) {
         getFilteredProducts(skinType, issue)
@@ -45,7 +47,14 @@ fun ProductMatchesScreen(
         containerColor = Color.White,
         topBar = {
             Column {
-                Box(modifier = Modifier.padding(16.dp).padding(top = 32.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                        .padding(top = 32.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     IconButton(
                         onClick = onBack,
                         modifier = Modifier
@@ -56,6 +65,20 @@ fun ProductMatchesScreen(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
                             tint = Color.Black
+                        )
+                    }
+
+                    // Home Button
+                    IconButton(
+                        onClick = onHomeClick,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(Color(0xFFE3F2FD), CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Home,
+                            contentDescription = "Home",
+                            tint = Color(0xFF1976D2)
                         )
                     }
                 }

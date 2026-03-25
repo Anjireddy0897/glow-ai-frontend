@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 import java.io.FileOutputStream
 
@@ -43,6 +44,7 @@ fun CapturedPhotoScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var isLoading by remember { mutableStateOf(false) }
+    val userSession = remember { UserSession(context) }
 
     Box(
         modifier = Modifier
@@ -157,16 +159,26 @@ fun CapturedPhotoScreen(
                             scope.launch {
                                 try {
                                     val file = getFileFromUri(context, imageUri)
-                                    if (file != null) {
+                                    val userId = userSession.getUserId()
+                                    
+                                    if (file != null && userId != -1) {
+                                        // Restored part name from "file" back to "image" 
+                                        // to match the original @POST("analyze") endpoint expectations
                                         val requestFile = file.asRequestBody("image/*".toMediaTypeOrNull())
                                         val body = MultipartBody.Part.createFormData("image", file.name, requestFile)
                                         
-                                        val response = RetrofitClient.instance.analyzeImage(body)
+                                        val userIdBody = userId.toString().toRequestBody("text/plain".toMediaTypeOrNull())
+                                        
+                                        val response = RetrofitClient.instance.analyzeImage(body, userIdBody)
                                         if (response.isSuccessful && response.body() != null) {
                                             onAnalysisComplete(response.body()!!)
                                         } else {
-                                            Toast.makeText(context, "Analysis failed: ${response.message()}", Toast.LENGTH_LONG).show()
+                                            val errorMsg = response.errorBody()?.string() ?: response.message()
+                                            Log.e("Analysis", "Failed: $errorMsg")
+                                            Toast.makeText(context, "Analysis failed: $errorMsg", Toast.LENGTH_LONG).show()
                                         }
+                                    } else if (userId == -1) {
+                                        Toast.makeText(context, "User session expired. Please login again.", Toast.LENGTH_LONG).show()
                                     }
                                 } catch (e: Exception) {
                                     Log.e("CapturedPhotoScreen", "Upload error", e)

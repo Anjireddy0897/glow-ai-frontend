@@ -12,8 +12,11 @@ interface ApiService {
     @POST("api/login/")
     suspend fun login(@Body request: AuthRequest): Response<AuthResponse>
 
-    @POST("skin-score")
+    @POST("api/submit_survey/") // Changed from skin-score to api/submit_survey/
     suspend fun submitSurvey(@Body request: SurveyRequest): Response<SurveyResponse>
+
+    @POST("api/update_profile/")
+    suspend fun updateProfile(@Body request: UpdateProfileRequest): Response<AuthResponse>
 
     @POST("api/recommend_products/")
     suspend fun recommendProducts(@Body request: RecommendProductRequest): Response<AuthResponse>
@@ -27,6 +30,7 @@ interface ApiService {
     @Multipart
     @POST("analyze")
     suspend fun analyzeImage(
-        @Part image: MultipartBody.Part
+        @Part image: MultipartBody.Part,
+        @Part("user_id") userId: RequestBody
     ): Response<AnalysisResponse>
 }

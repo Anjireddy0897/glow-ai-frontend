@@ -36,6 +36,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import android.graphics.Bitmap
+import android.content.Intent
+import androidx.core.content.FileProvider
+import java.io.File
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PhotoCamera
 
 @Composable
 fun ProfileScreen(
@@ -46,17 +51,48 @@ fun ProfileScreen(
     onProfileInfoClick: () -> Unit = {},
     showLogoutDialogInitial: Boolean = false
 ) {
-    var showLogoutDialog by remember { mutableStateOf(showLogoutDialogInitial) }
-    var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
-    
-    val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        selectedImageUri = uri
-    }
-
     val context = LocalContext.current
     val userSession = remember { UserSession(context) }
+    
+    var showLogoutDialog by remember { mutableStateOf(showLogoutDialogInitial) }
+    var showImageSourceDialog by remember { mutableStateOf(false) }
+    var selectedImageUri by remember { 
+        mutableStateOf(userSession.getProfileImageUri()?.let { Uri.parse(it) }) 
+    }
+    
+    // URI for capturing photo
+    var capturedPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    
+    // Gallery Launcher
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+                selectedImageUri = uri
+                userSession.saveProfileImageUri(uri.toString())
+            } catch (e: Exception) {
+                // Fallback if permission cannot be persisted
+                selectedImageUri = uri
+                userSession.saveProfileImageUri(uri.toString())
+            }
+        }
+    }
+
+    // Camera Launcher
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success: Boolean ->
+        if (success && capturedPhotoUri != null) {
+            selectedImageUri = capturedPhotoUri
+            userSession.saveProfileImageUri(capturedPhotoUri.toString())
+        }
+    }
+
     val fullName = userSession.getFullName() ?: "User"
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -66,7 +102,7 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .background(Color.White)
         ) {
-            // Header
+            // Header - Changed from "Profile" to "Settings"
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -82,7 +118,7 @@ fun ProfileScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.Black)
                 }
                 Spacer(modifier = Modifier.width(16.dp))
-                Text("Profile", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.Black)
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -106,6 +142,7 @@ fun ProfileScreen(
                                     BitmapFactory.decodeStream(it)
                                 }
                             } catch (e: Exception) {
+                                e.printStackTrace()
                                 null
                             }
                         } else {
@@ -129,7 +166,7 @@ fun ProfileScreen(
                         .size(32.dp)
                         .background(Color(0xFF1565C0), CircleShape)
                         .border(2.dp, Color.White, CircleShape)
-                        .clickable { launcher.launch("image/*") },
+                        .clickable { showImageSourceDialog = true },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Default.CameraAlt, null, tint = Color.White, modifier = Modifier.size(16.dp))
@@ -153,12 +190,61 @@ fun ProfileScreen(
                 
                 ProfileItem(Icons.Default.Info, "Profile Information", onProfileInfoClick, Color(0xFFE3F2FD), Color(0xFF1976D2))
                 Spacer(modifier = Modifier.height(12.dp))
-                ProfileItem(Icons.Default.Notifications, "Notifications", onNotificationsClick, Color(0xFFF5F5F5), Color.Gray)
-                Spacer(modifier = Modifier.height(12.dp))
+                // Removed Notifications item
                 ProfileItem(Icons.AutoMirrored.Filled.HelpOutline, "Help & Support", onHelpSupportClick, Color(0xFFE8F5E9), Color(0xFF4CAF50))
                 Spacer(modifier = Modifier.height(12.dp))
                 ProfileItem(Icons.AutoMirrored.Filled.Logout, "Logout", { showLogoutDialog = true }, Color(0xFFFFEBEE), Color.Red)
             }
+        }
+
+        // Image Source Dialog
+        if (showImageSourceDialog) {
+            AlertDialog(
+                onDismissRequest = { showImageSourceDialog = false },
+                title = { Text("Update Photo") },
+                text = { Text("Choose a source for your profile picture.") },
+                confirmButton = {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = {
+                                showImageSourceDialog = false
+                                val photoFile = File(context.cacheDir, "profile_camera.jpg")
+                                val uri = FileProvider.getUriForFile(
+                                    context,
+                                    "${context.packageName}.fileprovider",
+                                    photoFile
+                                )
+                                capturedPhotoUri = uri
+                                cameraLauncher.launch(uri)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2))
+                        ) {
+                            Icon(Icons.Default.PhotoCamera, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Take Photo")
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                showImageSourceDialog = false
+                                galleryLauncher.launch(arrayOf("image/*"))
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF1976D2))
+                        ) {
+                            Icon(Icons.Default.PhotoLibrary, null, tint = Color(0xFF1976D2))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Choose from Gallery", color = Color(0xFF1976D2))
+                        }
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showImageSourceDialog = false }) {
+                        Text("Cancel")
+                    }
+                }
+            )
         }
 
         // Logout Dialog Overlay

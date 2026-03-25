@@ -116,19 +116,6 @@ fun AnalysisResultsScreen(
             ) {
                 Text("Take New Photo", fontSize = 16.sp, color = Color(0xFF03A9F4))
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            OutlinedButton(
-                onClick = onBackHome,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF03A9F4))
-            ) {
-                Text("Back to Home", fontSize = 16.sp, color = Color(0xFF03A9F4))
-            }
             
             Spacer(modifier = Modifier.height(24.dp))
         }
